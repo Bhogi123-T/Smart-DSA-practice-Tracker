@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}AI Suggestions — DSA Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-robot" style="font-size:1.6rem;"></i> AI Problem Suggestions</h1>
+  <p>Smart recommendations based on your solved history, weak areas, and difficulty progression.</p>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="card" style="margin-bottom:2rem;border-color:rgba(99,102,241,.3);background:rgba(99,102,241,.07);">
+  <div style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center;">
+    <div style="flex:1;min-width:220px;">
+      <h3 style="font-weight:700;margin-bottom:.5rem;"><i class="fas fa-brain" style="color:var(--primary-l);"></i> How the AI works</h3>
+      <p style="color:var(--text-muted);font-size:.9rem;line-height:1.7;">
+        The suggestion engine analyses your history to:<br>
+        🔍 <strong>Identify gaps</strong> — topics you haven't explored<br>
+        ⬆️ <strong>Level up</strong> — push difficulty in your strong topics<br>
+        ⚡ <strong>Build speed</strong> — target slow/difficult areas with easier practice
+      </p>
+    </div>
+    <div style="display:flex;gap:.75rem;flex-direction:column;">
+      <button id="refresh-btn" onclick="refreshSuggestions()" class="btn btn-primary">
+        <i class="fas fa-sync-alt"></i> Refresh Suggestions
+      </button>
+      <a href="/log" class="btn btn-secondary">
+        <i class="fas fa-plus"></i> Log a Problem
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- SUGGESTIONS GRID -->
+<div id="suggestions-container">
+  {% if suggestions %}
+  <div class="suggest-grid" id="suggest-grid">
+    {% for s in suggestions %}
+    <div class="suggest-card" id="suggest-{{ loop.index }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;">
+        <h3>{{ s.title }}</h3>
+        <span class="badge badge-{{ s.difficulty|lower }}" style="flex-shrink:0;">{{ s.difficulty }}</span>
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <span class="badge badge-topic"><i class="fas fa-tag"></i> {{ s.topic }}</span>
+      </div>
+      <p class="reason"><i class="fas fa-lightbulb" style="color:var(--warning);margin-right:.3rem;"></i>{{ s.reason }}</p>
+      <div class="card-footer" style="display:flex;gap:.6rem;margin-top:auto;">
+        <a href="{{ s.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">
+          <i class="fas fa-external-link-alt"></i> Solve Now
+        </a>
+        <button onclick="logAsNext('{{ s.title }}','{{ s.topic }}','{{ s.difficulty }}')" class="btn btn-secondary btn-sm">
+          <i class="fas fa-plus"></i> Log
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state card" id="empty-suggest">
+    <i class="fas fa-robot"></i>
+    <h3>No suggestions yet</h3>
+    <p>Log some problems first so the AI can personalise recommendations!</p>
+    <a href="/log" class="btn btn-primary" style="margin-top:1rem;"><i class="fas fa-plus"></i> Log First Problem</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Quick Log Modal -->
+<div id="quick-modal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);align-items:center;justify-content:center;">
+  <div class="card" style="max-width:480px;width:90%;position:relative;border-color:var(--border-h);">
+    <button onclick="closeModal()" style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer;">
+      <i class="fas fa-times"></i>
+    </button>
+    <h3 style="font-weight:700;margin-bottom:1.2rem;"><i class="fas fa-plus-circle" style="color:var(--primary-l);"></i> Quick Log</h3>
+    <form method="POST" action="/log" id="quick-form">
+      <input type="hidden" id="q-title" name="title"/>
+      <input type="hidden" id="q-topic" name="topic"/>
+      <input type="hidden" id="q-diff"  name="difficulty"/>
+      <div class="form-group">
+        <label class="form-label" for="q-time">Time Taken (minutes) *</label>
+        <input type="number" id="q-time" name="time_taken" class="form-control" placeholder="e.g. 30" min="1" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="q-platform">Platform</label>
+        <select id="q-platform" name="platform" class="form-control">
+          <option>LeetCode</option><option>HackerRank</option><option>CodeForces</option><option>GeeksForGeeks</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="q-notes">Notes (optional)</label>
+        <textarea id="q-notes" name="notes" class="form-control" rows="2" placeholder="Key takeaways…"></textarea>
+      </div>
+      <div style="display:flex;gap:.8rem;margin-top:.5rem;">
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-save"></i> Save</button>
+        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function logAsNext(title, topic, diff) {
+  document.getElementById('q-title').value = title;
+  document.getElementById('q-topic').value = topic;
+  document.getElementById('q-diff').value  = diff;
+  const m = document.getElementById('quick-modal');
+  m.style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('quick-modal').style.display = 'none';
+}
+document.getElementById('quick-modal').addEventListener('click', function(e){
+  if(e.target===this) closeModal();
+});
+
+async function refreshSuggestions() {
+  const btn = document.getElementById('refresh-btn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading…';
+  btn.disabled = true;
+
+  const res  = await fetch('/api/suggest');
+  const data = await res.json();
+
+  const grid = document.getElementById('suggest-grid') || createGrid();
+  grid.innerHTML = '';
+
+  if (!data.length) {
+    grid.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">No suggestions at this time.</p>';
+  }
+  data.forEach((s,i) => {
+    const diffColor = {Easy:'badge-easy',Medium:'badge-medium',Hard:'badge-hard'}[s.difficulty]||'badge-topic';
+    grid.innerHTML += `
+      <div class="suggest-card" style="animation:fadeSlide .4s ease ${i*0.08}s both;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;">
+          <h3>${s.title}</h3>
+          <span class="badge ${diffColor}" style="flex-shrink:0;">${s.difficulty}</span>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <span class="badge badge-topic"><i class="fas fa-tag"></i> ${s.topic}</span>
+        </div>
+        <p class="reason"><i class="fas fa-lightbulb" style="color:var(--warning);margin-right:.3rem;"></i>${s.reason}</p>
+        <div class="card-footer">
+          <a href="${s.url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">
+            <i class="fas fa-external-link-alt"></i> Solve Now
+          </a>
+          <button onclick="logAsNext('${s.title}','${s.topic}','${s.difficulty}')" class="btn btn-secondary btn-sm">
+            <i class="fas fa-plus"></i> Log
+          </button>
+        </div>
+      </div>`;
+  });
+
+  btn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh Suggestions';
+  btn.disabled = false;
+}
+
+function createGrid() {
+  const container = document.getElementById('suggestions-container');
+  container.innerHTML = '';
+  const g = document.createElement('div');
+  g.className = 'suggest-grid'; g.id = 'suggest-grid';
+  container.appendChild(g);
+  return g;
+}
+</script>
+<style>
+@keyframes fadeSlide {
+  from{opacity:0;transform:translateY(16px);}
+  to  {opacity:1;transform:translateY(0);}
+}
+.suggest-card { animation: fadeSlide .35s ease both; }
+</style>
+{% endblock %}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Create Account — DSATracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    :root{
+      --bg:#090d1f;--primary:#6366f1;--primary-l:#818cf8;
+      --secondary:#22d3ee;--text:#e2e8f0;--text-muted:#8892a4;
+      --border:rgba(255,255,255,.08);--border-h:rgba(255,255,255,.18);
+      --radius:14px;--danger:#f87171;--success:#34d399;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
+      min-height:100vh;display:flex;flex-direction:column;
+    }
+    .blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;animation:blobAnim 18s ease-in-out infinite alternate}
+    .b1{width:600px;height:600px;background:radial-gradient(circle,#6366f155,transparent);top:-150px;left:-150px}
+    .b2{width:500px;height:500px;background:radial-gradient(circle,#f472b633,transparent);bottom:-100px;right:-100px;animation-delay:-9s}
+    @keyframes blobAnim{0%{transform:translate(0,0) scale(1)}100%{transform:translate(40px,-40px) scale(1.08)}}
+
+    .auth-wrap{
+      position:relative;z-index:1;flex:1;
+      display:flex;align-items:center;justify-content:center;
+      padding:2rem 1rem;
+    }
+    .auth-card{
+      width:100%;max-width:460px;
+      background:rgba(255,255,255,.05);
+      border:1px solid var(--border);border-radius:20px;
+      padding:2.5rem;backdrop-filter:blur(24px);
+      animation:fadeUp .5s ease both;
+    }
+    @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    .auth-logo{display:flex;align-items:center;gap:.6rem;margin-bottom:2rem;text-decoration:none}
+    .logo-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:1rem;color:#fff;box-shadow:0 4px 16px rgba(99,102,241,.4)}
+    .logo-text{font-size:1.3rem;font-weight:800;color:var(--text)}
+    .logo-text span{color:var(--primary-l)}
+
+    .auth-title{font-size:1.7rem;font-weight:800;margin-bottom:.4rem}
+    .auth-sub{color:var(--text-muted);font-size:.9rem;margin-bottom:2rem}
+
+    .form-group{margin-bottom:1.2rem}
+    .form-label{display:block;font-size:.82rem;font-weight:600;color:var(--text-muted);margin-bottom:.45rem}
+    .input-wrap{position:relative}
+    .input-icon{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.88rem;pointer-events:none}
+    .form-control{
+      width:100%;padding:.72rem 1rem .72rem 2.6rem;
+      background:rgba(255,255,255,.06);
+      border:1px solid var(--border);border-radius:10px;
+      color:var(--text);font-family:inherit;font-size:.95rem;transition:.25s;
+    }
+    .form-control::placeholder{color:var(--text-muted)}
+    .form-control:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.18);background:rgba(255,255,255,.08)}
+    .form-control.valid  {border-color:var(--success)}
+    .form-control.invalid{border-color:var(--danger)}
+    .toggle-pw{position:absolute;right:.95rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.9rem;transition:.2s}
+    .toggle-pw:hover{color:var(--text)}
+
+    .hint{font-size:.75rem;margin-top:.3rem;transition:.2s}
+    .hint.ok {color:var(--success)}
+    .hint.err{color:var(--danger)}
+
+    /* password strength */
+    .strength-bar{display:flex;gap:3px;margin-top:.45rem}
+    .strength-seg{height:4px;flex:1;border-radius:99px;background:rgba(255,255,255,.1);transition:.3s}
+
+    .error-box{
+      display:flex;align-items:center;gap:.6rem;
+      background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);
+      border-radius:9px;padding:.75rem 1rem;margin-bottom:1.4rem;
+      font-size:.85rem;color:var(--danger);
+    }
+
+    .btn{display:flex;align-items:center;justify-content:center;gap:.5rem;
+      width:100%;padding:.78rem;border-radius:10px;font-size:.95rem;font-weight:700;
+      cursor:pointer;border:none;transition:.25s;font-family:inherit;
+    }
+    .btn-primary{background:linear-gradient(135deg,var(--primary),#4f46e5);color:#fff;box-shadow:0 4px 14px rgba(99,102,241,.4)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(99,102,241,.5)}
+
+    .perks{
+      display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2rem;
+    }
+    .perk{
+      display:flex;align-items:center;gap:.35rem;
+      font-size:.78rem;color:var(--text-muted);
+    }
+    .perk i{color:var(--success);font-size:.7rem}
+
+    .divider{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;color:var(--text-muted);font-size:.8rem}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+    .auth-switch{text-align:center;font-size:.88rem;color:var(--text-muted);margin-top:1.2rem}
+    .auth-switch a{color:var(--primary-l);text-decoration:none;font-weight:600}
+    .auth-switch a:hover{text-decoration:underline}
+
+    .back-link{
+      position:fixed;top:1.2rem;left:1.5rem;z-index:200;
+      display:flex;align-items:center;gap:.4rem;
+      color:var(--text-muted);text-decoration:none;font-size:.85rem;
+      background:rgba(255,255,255,.05);border:1px solid var(--border);
+      padding:.4rem .9rem;border-radius:8px;backdrop-filter:blur(8px);transition:.2s;
+    }
+    .back-link:hover{color:var(--text);border-color:var(--border-h)}
+  </style>
+</head>
+<body>
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div></div>
+
+<a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back</a>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a href="/" class="auth-logo">
+      <div class="logo-icon"><i class="fas fa-code"></i></div>
+      <div class="logo-text">DSA<span>Tracker</span></div>
+    </a>
+
+    <h1 class="auth-title">Create your account 🚀</h1>
+    <p class="auth-sub">Start tracking your DSA progress in seconds — completely free.</p>
+
+    <div class="perks">
+      <div class="perk"><i class="fas fa-check-circle"></i> Free forever</div>
+      <div class="perk"><i class="fas fa-check-circle"></i> No credit card</div>
+      <div class="perk"><i class="fas fa-check-circle"></i> Private data</div>
+      <div class="perk"><i class="fas fa-check-circle"></i> AI suggestions</div>
+    </div>
+
+    {% if error %}
+    <div class="error-box" id="error-box">
+      <i class="fas fa-exclamation-circle"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/register" id="reg-form">
+
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <div class="input-wrap">
+          <i class="input-icon fas fa-user"></i>
+          <input type="text" id="username" name="username" class="form-control"
+                 placeholder="e.g. john_doe" required minlength="3" autocomplete="username"
+                 value="{{ request.form.get('username','') }}" oninput="validateUsername(this)"/>
+        </div>
+        <div class="hint" id="username-hint"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-wrap">
+          <i class="input-icon fas fa-envelope"></i>
+          <input type="email" id="email" name="email" class="form-control"
+                 placeholder="john@example.com" required autocomplete="email"
+                 value="{{ request.form.get('email','') }}"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-wrap">
+          <i class="input-icon fas fa-lock"></i>
+          <input type="password" id="password" name="password" class="form-control"
+                 placeholder="Min 6 characters" required minlength="6" autocomplete="new-password"
+                 oninput="checkStrength(this.value); updateMatch()"/>
+          <button type="button" class="toggle-pw" onclick="togglePw('password','pw-icon')">
+            <i class="fas fa-eye" id="pw-icon"></i>
+          </button>
+        </div>
+        <div class="strength-bar">
+          <div class="strength-seg" id="s1"></div>
+          <div class="strength-seg" id="s2"></div>
+          <div class="strength-seg" id="s3"></div>
+          <div class="strength-seg" id="s4"></div>
+        </div>
+        <div class="hint" id="pw-hint"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm">Confirm Password</label>
+        <div class="input-wrap">
+          <i class="input-icon fas fa-lock"></i>
+          <input type="password" id="confirm" name="confirm" class="form-control"
+                 placeholder="Re-enter your password" required autocomplete="new-password"
+                 oninput="updateMatch()"/>
+          <button type="button" class="toggle-pw" onclick="togglePw('confirm','c-icon')">
+            <i class="fas fa-eye" id="c-icon"></i>
+          </button>
+        </div>
+        <div class="hint" id="match-hint"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="reg-btn" style="margin-top:.5rem">
+        <i class="fas fa-rocket"></i> Create Account
+      </button>
+    </form>
+
+    <div class="divider">or</div>
+    <div class="auth-switch">
+      Already have an account? <a href="/login" id="go-login">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, iconId){
+  const i=document.getElementById(id), ic=document.getElementById(iconId);
+  if(i.type==='password'){i.type='text';ic.className='fas fa-eye-slash';}
+  else{i.type='password';ic.className='fas fa-eye';}
+}
+
+function validateUsername(el){
+  const v=el.value.trim(), h=document.getElementById('username-hint');
+  if(v.length<3){el.className='form-control invalid';h.textContent='At least 3 characters';h.className='hint err';}
+  else if(/\s/.test(v)){el.className='form-control invalid';h.textContent='No spaces allowed';h.className='hint err';}
+  else{el.className='form-control valid';h.textContent='✓ Looks good';h.className='hint ok';}
+}
+
+function checkStrength(pw){
+  const segs=['s1','s2','s3','s4'];
+  const colors=['#f87171','#fbbf24','#6366f1','#34d399'];
+  let score=0;
+  if(pw.length>=6) score++;
+  if(pw.length>=10) score++;
+  if(/[A-Z]/.test(pw)||/[0-9]/.test(pw)) score++;
+  if(/[^A-Za-z0-9]/.test(pw)) score++;
+  segs.forEach((id,i)=>{
+    document.getElementById(id).style.background = i<score ? colors[score-1] : 'rgba(255,255,255,.1)';
+  });
+  const labels=['','Weak','Fair','Good','Strong'];
+  const h=document.getElementById('pw-hint');
+  h.textContent=score>0?labels[score]:'';
+  h.className='hint '+(score>=3?'ok':'err');
+}
+
+function updateMatch(){
+  const pw=document.getElementById('password').value;
+  const cn=document.getElementById('confirm');
+  const h=document.getElementById('match-hint');
+  if(!cn.value){h.textContent='';return;}
+  if(pw===cn.value){cn.className='form-control valid';h.textContent='✓ Passwords match';h.className='hint ok';}
+  else{cn.className='form-control invalid';h.textContent='✗ Passwords do not match';h.className='hint err';}
+}
+
+document.getElementById('reg-form').addEventListener('submit',function(){
+  const btn=document.getElementById('reg-btn');
+  btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Creating account…';
+  btn.disabled=true;
+});
+</script>
+</body>
+</html>

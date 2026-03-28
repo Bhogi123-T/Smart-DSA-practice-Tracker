@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Problems — DSA Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-list" style="font-size:1.6rem;"></i> Problem History</h1>
+  <p>Browse, filter, and manage all your logged problems.</p>
+</div>
+
+<!-- FILTER BAR -->
+<form method="GET" action="/problems" id="filter-form" class="filter-bar">
+  <input type="text" name="search" id="search-input" class="form-control search-input"
+         placeholder="🔍 Search by title…" value="{{ search }}"/>
+  <select name="topic" id="filter-topic" class="form-control" onchange="this.form.submit()">
+    <option value="">All Topics</option>
+    {% for t in topics %}
+    <option value="{{ t }}" {% if sel_topic==t %}selected{% endif %}>{{ t }}</option>
+    {% endfor %}
+  </select>
+  <select name="difficulty" id="filter-diff" class="form-control" onchange="this.form.submit()">
+    <option value="">All Difficulties</option>
+    <option value="Easy"   {% if sel_diff=='Easy'   %}selected{% endif %}>🟢 Easy</option>
+    <option value="Medium" {% if sel_diff=='Medium' %}selected{% endif %}>🟡 Medium</option>
+    <option value="Hard"   {% if sel_diff=='Hard'   %}selected{% endif %}>🔴 Hard</option>
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+  <a href="/problems" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i> Clear</a>
+  <a href="/log" class="btn btn-primary btn-sm" style="margin-left:auto;">
+    <i class="fas fa-plus"></i> Log New
+  </a>
+</form>
+
+<!-- STATS ROW -->
+<div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:1.5rem;">
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="fas fa-layer-group"></i></div>
+    <div class="stat-info"><h3>{{ problems|length }}</h3><p>Shown</p></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green"><i class="fas fa-circle"></i></div>
+    <div class="stat-info">
+      <h3>{{ problems | selectattr('difficulty','eq','Easy') | list | length }}</h3><p>Easy</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow"><i class="fas fa-circle"></i></div>
+    <div class="stat-info">
+      <h3>{{ problems | selectattr('difficulty','eq','Medium') | list | length }}</h3><p>Medium</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon pink"><i class="fas fa-circle"></i></div>
+    <div class="stat-info">
+      <h3>{{ problems | selectattr('difficulty','eq','Hard') | list | length }}</h3><p>Hard</p>
+    </div>
+  </div>
+</div>
+
+{% if problems %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap">
+    <table id="problems-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Title</th>
+          <th>Topic</th>
+          <th>Difficulty</th>
+          <th>⏱ Time</th>
+          <th>Platform</th>
+          <th>Date</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in problems %}
+        <tr id="row-{{ p.id }}">
+          <td style="color:var(--text-muted);font-family:'JetBrains Mono',monospace;font-size:.78rem;">{{ loop.index }}</td>
+          <td style="font-weight:600;max-width:200px;">{{ p.title }}</td>
+          <td><span class="badge badge-topic"><i class="fas fa-tag"></i> {{ p.topic }}</span></td>
+          <td><span class="badge badge-{{ p.difficulty|lower }}">{{ p.difficulty }}</span></td>
+          <td style="font-family:'JetBrains Mono',monospace;">{{ p.time_taken }}m</td>
+          <td><span class="badge badge-platform">{{ p.platform }}</span></td>
+          <td style="color:var(--text-muted);font-size:.82rem;white-space:nowrap;">{{ p.solved_at[:10] }}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-size:.82rem;">
+            {% if p.notes %}{{ p.notes }}{% else %}—{% endif %}
+          </td>
+          <td>
+            <form method="POST" action="/delete/{{ p.id }}" onsubmit="return confirmDelete('{{ p.title }}')">
+              <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-state card">
+  <i class="fas fa-search"></i>
+  <h3>No problems found</h3>
+  <p>Try adjusting your filters, or log a new problem.</p>
+  <a href="/log" class="btn btn-primary" style="margin-top:1rem;"><i class="fas fa-plus"></i> Log Problem</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(title){
+  return confirm('Delete "'+title+'"? This cannot be undone.');
+}
+
+// Live search debounce
+let searchTimer;
+document.getElementById('search-input').addEventListener('input', function(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=> document.getElementById('filter-form').submit(), 600);
+});
+</script>
+{% endblock %}

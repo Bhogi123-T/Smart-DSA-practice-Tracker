@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Log Problem — DSA Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-plus-circle" style="font-size:1.6rem;"></i> Log a Solved Problem</h1>
+  <p>Record the details of a problem you just solved to track your progress.</p>
+</div>
+
+<div style="max-width:640px;margin:0 auto;">
+  <div class="card">
+    <form method="POST" action="/log" id="log-form">
+
+      <div class="form-group">
+        <label class="form-label" for="title">Problem Title *</label>
+        <input type="text" id="title" name="title" class="form-control"
+               placeholder="e.g. Two Sum" required autocomplete="off"/>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="topic">Topic *</label>
+          <select id="topic" name="topic" class="form-control" required>
+            <option value="">Select topic…</option>
+            {% for t in topics %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="difficulty">Difficulty *</label>
+          <select id="difficulty" name="difficulty" class="form-control" required>
+            <option value="">Select difficulty…</option>
+            <option value="Easy">🟢 Easy</option>
+            <option value="Medium">🟡 Medium</option>
+            <option value="Hard">🔴 Hard</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="time_taken">Time Taken (minutes) *</label>
+          <input type="number" id="time_taken" name="time_taken" class="form-control"
+                 min="1" max="300" placeholder="e.g. 25" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="platform">Platform</label>
+          <select id="platform" name="platform" class="form-control">
+            <option value="LeetCode">LeetCode</option>
+            <option value="HackerRank">HackerRank</option>
+            <option value="CodeForces">CodeForces</option>
+            <option value="GeeksForGeeks">GeeksForGeeks</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="notes">Notes / Approach (optional)</label>
+        <textarea id="notes" name="notes" class="form-control"
+                  placeholder="Write key observations, approach, or edge-cases you noticed…"></textarea>
+      </div>
+
+      <!-- Timer widget -->
+      <div class="card" style="margin-bottom:1.4rem;padding:1rem 1.2rem;background:rgba(99,102,241,.07);border-color:rgba(99,102,241,.2);">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;">
+          <div>
+            <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:.2rem;">⏱ Practice Timer</div>
+            <div id="timer-display" style="font-family:'JetBrains Mono',monospace;font-size:1.8rem;font-weight:700;color:var(--primary-l);">00:00</div>
+          </div>
+          <div style="display:flex;gap:.5rem;">
+            <button type="button" id="timer-start" class="btn btn-primary btn-sm"><i class="fas fa-play"></i> Start</button>
+            <button type="button" id="timer-pause" class="btn btn-secondary btn-sm" disabled><i class="fas fa-pause"></i></button>
+            <button type="button" id="timer-reset" class="btn btn-secondary btn-sm"><i class="fas fa-redo"></i></button>
+            <button type="button" id="timer-fill" class="btn btn-secondary btn-sm" title="Fill time field"><i class="fas fa-arrow-right"></i> Use</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" id="submit-btn" class="btn btn-primary btn-full btn-lg">
+        <i class="fas fa-save"></i> Save Problem
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <i class="fas fa-check-circle toast-icon"></i>
+  <span class="toast-msg" id="toast-msg">Problem logged!</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Timer ──
+let timerSec = 0, timerInterval = null;
+const display = document.getElementById('timer-display');
+
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function updateDisplay(){ display.textContent = fmt(timerSec); }
+
+document.getElementById('timer-start').addEventListener('click', function(){
+  if(timerInterval) return;
+  timerInterval = setInterval(()=>{ timerSec++; updateDisplay(); }, 1000);
+  this.disabled = true;
+  document.getElementById('timer-pause').disabled = false;
+});
+document.getElementById('timer-pause').addEventListener('click', function(){
+  clearInterval(timerInterval); timerInterval = null;
+  document.getElementById('timer-start').disabled = false;
+  this.disabled = true;
+});
+document.getElementById('timer-reset').addEventListener('click', ()=>{
+  clearInterval(timerInterval); timerInterval = null; timerSec = 0; updateDisplay();
+  document.getElementById('timer-start').disabled = false;
+  document.getElementById('timer-pause').disabled = true;
+});
+document.getElementById('timer-fill').addEventListener('click', ()=>{
+  document.getElementById('time_taken').value = Math.max(1, Math.ceil(timerSec/60));
+});
+
+// ── Difficulty colour live update ──
+document.getElementById('difficulty').addEventListener('change', function(){
+  const map = { Easy:'var(--easy)', Medium:'var(--medium)', Hard:'var(--hard)', ''  :'inherit' };
+  this.style.color = map[this.value] || 'inherit';
+});
+
+// ── Submit feedback ──
+document.getElementById('log-form').addEventListener('submit', function(){
+  const btn = document.getElementById('submit-btn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+  btn.disabled = true;
+});
+</script>
+{% endblock %}
